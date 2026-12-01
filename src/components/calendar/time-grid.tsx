@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DAY_END, DAY_START, layoutDay } from "@/lib/calendar";
+import type { Holiday } from "@/lib/holidays";
 import { capitalize, formatDay, keyParts, timeOf } from "@/lib/time";
 import type { CalItem } from "./types";
 
@@ -9,6 +10,7 @@ const HOUR = 52; // alto de una hora en px
 export function TimeGrid({
   days,
   byDay,
+  holidays,
   today,
   nowMinutes,
   newHref,
@@ -16,6 +18,7 @@ export function TimeGrid({
 }: {
   days: string[];
   byDay: Map<string, CalItem[]>;
+  holidays: Map<string, Holiday>;
   today: string;
   nowMinutes: number;
   newHref: (day: string, hour: number) => string;
@@ -34,16 +37,22 @@ export function TimeGrid({
             <div />
             {days.map((d) => {
               const allDay = (byDay.get(d) ?? []).filter((i) => i.allDay);
+              const holiday = holidays.get(d);
               return (
                 <div key={d} className="border-l border-line px-1 py-2 text-center">
                   <Link href={dayHref(d)} className="inline-flex flex-col items-center">
                     <span className="text-[11px] font-bold text-muted uppercase">{formatDay(d, { weekday: "short" }).replace(".", "")}</span>
                     <span
-                      className={`mt-0.5 grid size-8 place-items-center rounded-full font-display text-lg font-semibold ${d === today ? "bg-accent text-accent-fg" : ""}`}
+                      className={`mt-0.5 grid size-8 place-items-center rounded-full font-display text-lg font-semibold ${d === today ? "bg-accent text-accent-fg" : holiday ? "text-sun" : ""}`}
                     >
                       {keyParts(d).d}
                     </span>
                   </Link>
+                  {holiday && (
+                    <span title={holiday.name} className="mt-1 block truncate rounded-md bg-sun-soft px-1.5 py-0.5 text-[11px] leading-4 font-semibold text-sun">
+                      {holiday.name}
+                    </span>
+                  )}
                   {allDay.length > 0 && (
                     <div className="mt-1.5 space-y-0.5 text-left">
                       {allDay.map((it) => (
@@ -125,7 +134,8 @@ export function TimeGrid({
           </div>
         </div>
       </div>
-      {single && <p className="border-t border-line px-4 py-2 text-xs text-muted">{capitalize(formatDay(days[0]))} · toca un horario libre para agregar algo.</p>}
+      {single && <p className="border-t border-line px-4 py-2 text-xs text-muted">{capitalize(formatDay(days[0]))}
+          {holidays.get(days[0]) ? ` · feriado: ${holidays.get(days[0])!.name}` : ""} · toca un horario libre para agregar algo.</p>}
     </div>
   );
 }

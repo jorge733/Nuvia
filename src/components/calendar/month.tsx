@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Holiday } from "@/lib/holidays";
 import { keyParts } from "@/lib/time";
 import type { CalItem } from "./types";
 
@@ -11,6 +12,7 @@ export function MonthView({
   today,
   selected,
   byDay,
+  holidays,
   dayHref,
 }: {
   weeks: string[][];
@@ -18,6 +20,7 @@ export function MonthView({
   today: string;
   selected: string;
   byDay: Map<string, CalItem[]>;
+  holidays: Map<string, Holiday>;
   dayHref: (day: string) => string;
 }) {
   return (
@@ -36,12 +39,13 @@ export function MonthView({
           const out = m !== month;
           const isToday = d === today;
           const isSel = d === selected;
+          const holiday = holidays.get(d);
           return (
             <Link
               key={d}
               href={dayHref(d)}
               scroll={false}
-              aria-label={`${d}${items.length ? `, ${items.length} actividades` : ""}`}
+              aria-label={`${d}${holiday ? `, feriado: ${holiday.name}` : ""}${items.length ? `, ${items.length} actividades` : ""}`}
               aria-current={isSel ? "date" : undefined}
               className={`group relative flex min-h-16 flex-col gap-1 border-line p-1 transition sm:min-h-28 sm:p-1.5 lg:min-h-32 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${
                 isSel ? "bg-accent-soft" : "hover:bg-surface-2"
@@ -49,11 +53,21 @@ export function MonthView({
             >
               <span
                 className={`mx-auto grid size-7 place-items-center rounded-full font-display text-sm font-semibold sm:mx-0 ${
-                  isToday ? "bg-accent text-accent-fg" : isSel ? "text-accent" : ""
+                  isToday ? "bg-accent text-accent-fg" : isSel ? "text-accent" : holiday ? "text-sun" : ""
                 }`}
               >
                 {num}
               </span>
+              {holiday && (
+                <>
+                  {/* Celular: marca bajo el número */}
+                  <span className="mx-auto -mt-1 h-0.5 w-3 rounded-full bg-sun sm:hidden" />
+                  {/* Escritorio: nombre del feriado */}
+                  <span title={holiday.name} className="hidden truncate px-1.5 text-[11px] leading-4 font-semibold text-sun sm:block">
+                    {holiday.name}
+                  </span>
+                </>
+              )}
               {/* Celular: puntos */}
               <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
                 {items.slice(0, 4).map((it) => (

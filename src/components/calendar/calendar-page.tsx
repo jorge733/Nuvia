@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { type CalView, monthGrid, shiftMonth } from "@/lib/calendar";
+import { holidaysBetween } from "@/lib/holidays";
 import { addDays, capitalize, formatDay, keyParts, startOfWeek } from "@/lib/time";
 import { CalendarHeader } from "./header";
 import { MonthView } from "./month";
@@ -42,6 +43,8 @@ export function CalendarPage({
   selectedDay?: ReactNode;
 }) {
   const range = viewRange(view, anchor);
+  const holidays = holidaysBetween(range.first, range.last);
+  const anchorHoliday = holidays.get(anchor);
   const byDay = new Map<string, CalItem[]>();
   for (const it of items) byDay.set(it.day, [...(byDay.get(it.day) ?? []), it]);
   for (const list of byDay.values()) list.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime());
@@ -74,13 +77,25 @@ export function CalendarPage({
       {view === "mes" && range.weeks ? (
         // En PC, el día elegido va al lado del mes.
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
-          <MonthView weeks={range.weeks} month={m} today={today} selected={anchor} byDay={byDay} dayHref={(d) => href("mes", d)} />
-          <div className="lg:sticky lg:top-36 lg:[&>*]:mt-0">{selectedDay}</div>
+          <MonthView weeks={range.weeks} month={m} today={today} selected={anchor} byDay={byDay} holidays={holidays} dayHref={(d) => href("mes", d)} />
+          <div className="lg:sticky lg:top-36 lg:[&>*:first-child]:mt-0">
+            {anchorHoliday && (
+              <p className="mt-6 flex items-center gap-2 rounded-2xl bg-sun-soft px-4 py-2.5 text-sm font-semibold">
+                <span aria-hidden>🇨🇱</span>
+                <span>
+                  Feriado: {anchorHoliday.name}
+                  {anchorHoliday.irrenunciable && <span className="font-normal text-muted"> · irrenunciable</span>}
+                </span>
+              </p>
+            )}
+            {selectedDay}
+          </div>
         </div>
       ) : (
         <TimeGrid
           days={view === "semana" ? Array.from({ length: 7 }, (_, i) => addDays(range.first, i)) : [anchor]}
           byDay={byDay}
+          holidays={holidays}
           today={today}
           nowMinutes={nowMinutes}
           newHref={newHref}
